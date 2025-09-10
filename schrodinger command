@@ -1,0 +1,79 @@
+#"${SCHRODINGER}/desmond" -JOBNAME desmond_md_job_R5-100ns -HOST gpu -PROCS 1 -gpu -restore desmond_md_job_R5-1ns.cpt -in desmond_md_job_R5-1ns-out.cms -cfg "is_for_fep=false" -cfg "mdsim.last_time=100000.0" &
+
+
+#extend maestro MD runs 
+"${SCHRODINGER}/desmond" -JOBNAME desmond_md_job_6v9x-A96-200n -HOST gpu -PROCS 1 -gpu -restore desmond_md_job_6v9x-A96.100n.cpt -in desmond_md_job_6v9x-A96.100n-out.cms -cfg "is_for_fep=false" -cfg "mdsim.last_time=200000.0" &
+
+#merge
+$SCHRODINGER/run trj_merge.py desmond_md_job_GOD.cms desmond_md_job_GOD_trj desmond_md_job_GOD-100ns_trj -o merged-GOD
+
+#MMGBSA
+$SCHRODINGER/run thermal_mmgbsa.py ../$i-out.cms -j $i-energy-calc -start_frame 1501 -end_frame 2000 -step_size 50 -HOST dodeca:10 -NJOBS 10; done &
+$SCHRODINGER/run thermal_mmgbsa.py merged-6v9x-A96-new-500ns-out.cms -j energy-calc -start_frame 400 -end_frame 500 -step_size 50 -HOST localhost:4 -NJOBS 4
+
+### updated merge
+$SCHRODINGER/run trj_merge.py desmond_md_job_6x2j-A96-repeat.100n-out.cms *_trj(you can also put all trj files that need to be merge) -o merged-6x2j-A96-500ns
+
+#taking out waters from trj
+$SCHRODINGER/run trj_extract_subsystem.py desmond_md_job_6v9x-A96.100n-out.cms -trj desmond_md_job_6v9x-A96.100n_trj -asl "not water" nowater-6v9x-A96-100
+
+# ssh vormsi
+cd /group/osalo/trp/trpa1/desmond/desmond_md_job_6x2j-A96-repeat.100n/test-traj-ana/vormsi-run
+
+vi run-analysis.sh  ''modified the script''
+module load maestro
+sh run-analysis.sh
+sh ../run.sh
+
+To launch analysis, run the following command in the terminal:
+$SCHRODINGER/run analyze_simulation.py ../merged-500ns-out.cms ../merged-500ns_trj sid-out.eaf sid-in.eaf
+INFO: performing geometric analyses:
+analyzing frame# 0...
+
+
+#Jobcontrol 
+$SCHRODINGER/jobcontrol -list -c
+$SCHRODINGER/jobcontrol -d -kill puhti-login2-1-5fa12e6f
+
+
+***************
+sinteractive -i 
+1
+project_2000460
+1:00:00
+16000(merging)-32000(analysis)
+4-2 core
+1-2 GB
+
+***************
+
+
+# copy file:scp -r desmond_md_job_6v9x-a96-update saadabad@puhti.csc.fi:/scratch/project_2000460/saadabad/test/
+            scp -r saadabad@puhti.csc.fi:/scratch/project_2000460/saadabad/desmond_md_job_6x2j-A96-repeat.100n .
+# copy folder from current directory to other directory:cp -rfv merged* /scratch/project_2000460/saadabad/test/merged-files 
+
+#vi ctrl i, Esc, :w :q 
+
+# file size: du -sh [file name]
+
+# file zip: tar -zcvf filename.tar.gz filename
+
+# remove file: rm -rfv filename
+
+#grep "   seed =" */*.cfg
+#ssh -X vormsi (for graphical)
+
+#oocalc energy-calc-prime-out.csv &
+
+
+$ sed -i 's/login1/login11/g' ~/schrodinger.hosts
+
+$ rm ~/schrodinger.hosts
+$ /appl/soft/chem/schrodinger/set-hosts-file.bash
+
+source ~/.bashrc
+
+
+history | grep string: If you remember a part of a command that you have used recently you can search for it with the command 
+
+
